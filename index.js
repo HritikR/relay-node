@@ -56,6 +56,41 @@ export default async function handler(req, res) {
 
     res.setHeader("Access-Control-Allow-Origin", "*");
 
+    const contentType = response.headers.get("content-type") || "";
+
+    if (
+      contentType.includes("application/vnd.apple.mpegurl") ||
+      url.endsWith(".m3u8")
+    ) {
+      const text = await response.text();
+
+      const base = new URL(url);
+
+      // strip filename (index.m3u8 → directory)
+      base.pathname = base.pathname.substring(
+        0,
+        base.pathname.lastIndexOf("/") + 1,
+      );
+
+      const rewritten = text
+        .split("\n")
+        .map((line) => {
+          const trimmed = line.trim();
+
+          // keep comments (#EXT...)
+          if (!trimmed || trimmed.startsWith("#")) return line;
+
+          // convert to absolute URL
+          return new URL(trimmed, base).href;
+        })
+        .join("\n");
+
+      res.setHeader("Content-Type", "application/vnd.apple.mpegurl");
+      res.setHeader("Access-Control-Allow-Origin", "*");
+
+      return res.status(200).send(rewritten);
+    }
+
     const buffer = Buffer.from(await response.arrayBuffer());
     res.status(response.status).send(buffer);
   } catch (err) {
