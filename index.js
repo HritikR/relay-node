@@ -58,6 +58,18 @@ export default async function handler(req, res) {
 
     const contentType = response.headers.get("content-type") || "";
 
+    if (url.endsWith(".m3u8")) {
+      res.setHeader(
+        "Cache-Control",
+        "public, max-age=5, s-maxage=5, stale-while-revalidate=30"
+      );
+    } else {
+      res.setHeader(
+        "Cache-Control",
+        "public, max-age=31536000, immutable"
+      );
+    }
+
     if (
       contentType.includes("application/vnd.apple.mpegurl") ||
       url.endsWith(".m3u8")
